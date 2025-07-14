@@ -6,16 +6,56 @@
 /*   By: iel-ouar <iel-ouar@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/02 15:31:11 by iel-ouar          #+#    #+#             */
-/*   Updated: 2025/06/02 15:49:04 by iel-ouar         ###   ########.fr       */
+/*   Updated: 2025/07/14 11:11:41 by iel-ouar         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #ifndef PHILO_H
 # define PHILO_H
 
+# include <pthread.h>
 # include <stdio.h>
 # include <unistd.h>
 # include <stdlib.h>
 # include <string.h>
+# include <stdbool.h>
+# include <sys/time.h>
+
+
+typedef struct s_fork;
+typedef struct s_data;
+typedef struct s_philo;
+
+typedef struct s_fork
+{
+	int				fork_id;
+	pthread_mutex_t	fork_mutex;
+	bool			used;
+}	t_fork;
+
+typedef struct s_philo
+{
+	t_data			*data;
+	pthread_t		philo_thread_id;
+	int				philo_id;
+	t_fork			*right_fork;
+	t_fork			*left_fork;
+	pthread_mutex_t	mutex_full;
+	int				full;
+}	t_philo;
+
+
+typedef struct s_data
+{
+	int			number_of_philos;
+	int			time_to_die;
+	int			time_to_eat;
+    int			time_to_sleep;
+	int			number_of_meals;
+	t_philo 	*philos;
+	t_fork		*fork;
+	pthread_t	monitor;
+}	t_data;
+
 
 #endif

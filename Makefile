@@ -1,5 +1,5 @@
 NAME = philo
-CFLAGS = -Wall -Wextra -Werror -g
+CFLAGS = -Wall -Wextra -Werror -g 
 RM = rm -rf
 SRC = main.c
 OBJ = $(SRC:.c=.o)
