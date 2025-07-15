@@ -6,7 +6,7 @@
 /*   By: iel-ouar <iel-ouar@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/02 15:31:11 by iel-ouar          #+#    #+#             */
-/*   Updated: 2025/07/14 11:11:41 by iel-ouar         ###   ########.fr       */
+/*   Updated: 2025/07/15 14:50:16 by iel-ouar         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -42,6 +42,9 @@ typedef struct s_philo
 	t_fork			*left_fork;
 	pthread_mutex_t	mutex_full;
 	int				full;
+	pthread_mutex_t	already_eat;
+	int				already_eat;
+	int				meals;
 }	t_philo;
 
 
@@ -53,7 +56,7 @@ typedef struct s_data
     int			time_to_sleep;
 	int			number_of_meals;
 	t_philo 	*philos;
-	t_fork		*fork;
+	t_fork		*forks;
 	pthread_t	monitor;
 }	t_data;
 
