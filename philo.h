@@ -6,7 +6,7 @@
 /*   By: iel-ouar <iel-ouar@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/02 15:31:11 by iel-ouar          #+#    #+#             */
-/*   Updated: 2025/07/16 10:45:03 by iel-ouar         ###   ########.fr       */
+/*   Updated: 2025/07/17 15:11:52 by iel-ouar         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -20,6 +20,7 @@
 # include <string.h>
 # include <stdbool.h>
 # include <sys/time.h>
+# include <limits.h>
 
 
 typedef struct s_fork;
@@ -55,7 +56,7 @@ typedef struct s_data
 	int				number_of_philos;
 	int				time_to_die;
 	int				time_to_eat;
-    int				time_to_sleep;
+	int				time_to_sleep;
 	int				number_of_meals;
 	t_philo 		*philos;
 	t_fork			*forks;
@@ -64,8 +65,8 @@ typedef struct s_data
 	pthread_mutex_t	mutex_monitor_work;
 	int				death;
 	pthread_mutex_t	mutex_death;
-	int				eat;
-	pthread_mutex_t	mutex_eat;
+	int				number_eaters;
+	pthread_mutex_t	mutex_eaters;
 	int				type_turn;
 	pthread_mutex_t	mutex_type_turn;
 	pthread_mutex_t	mutex_print_msg;

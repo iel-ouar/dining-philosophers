@@ -6,7 +6,7 @@
 /*   By: iel-ouar <iel-ouar@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/02 15:30:56 by iel-ouar          #+#    #+#             */
-/*   Updated: 2025/07/17 10:54:55 by iel-ouar         ###   ########.fr       */
+/*   Updated: 2025/07/17 15:43:20 by iel-ouar         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -216,11 +216,168 @@ int	initial_data(t_data *data, char **av, int ac)
 	if (!data->philos)
 		return (-1);
 	pthread_mutex_init(&data->mutex_death, NULL);
-	pthread_mutex_init(&data->mutex_eat, NULL);
+	pthread_mutex_init(&data->mutex_eaters, NULL);
 	pthread_mutex_init(&data->mutex_monitor_work, NULL);
 	pthread_mutex_init(&data->mutex_print_msg, NULL);
 	pthread_mutex_init(&data->mutex_type_turn, NULL);
 	return (0);
+}
+
+void	wait_monitor_start(t_data *data)
+{
+	while (1)
+	{
+		pthread_mutex_lock(&data->mutex_monitor_work);
+		if (data->monitor_work)
+		{
+			pthread_mutex_unlock(&data->mutex_monitor_work);
+			break ;
+		}
+		pthread_mutex_unlock(&data->mutex_monitor_work);
+		usleep(100);
+	}
+}
+
+int	check_death(t_data *data)
+{
+	int	death;
+	
+	pthread_mutex_lock(&data->mutex_death);
+	death = data->death;
+	pthread_mutex_unlock(&data->mutex_death);
+	if (death)
+		return (1);
+	return (0);
+}
+
+int	turn_philo(t_data *data)
+{
+	int	turn;
+
+	pthread_mutex_lock(&data->mutex_type_turn);
+	turn = data->type_turn;
+	pthread_mutex_unlock(&data->mutex_type_turn);
+	return (turn);
+}
+
+int	already_eat(t_philo *philo)
+{
+	int	already_eat;
+	
+	pthread_mutex_lock(&philo->already_eat);
+	already_eat = philo->already_eat;
+	pthread_mutex_unlock(&philo->already_eat);
+	if (already_eat)
+		return (1);
+	return (0);
+}
+
+int	turn_check(t_philo *philo)
+{
+	while (!check_death(philo->data))
+	{
+		if (philo->philo_id % 2 == turn_philo(philo->data) && !already_eat(philo))
+			break ;
+		usleep(100);
+	}
+	return (0);
+}
+
+void	*philo_routine(void *arg)
+{
+	t_philo	*philo;
+	int		i;
+
+	i = 0;
+	philo = (t_philo *)arg;
+	wait_monitor_start(philo->data);
+	while (philo->meals == -1 || philo->meals > 0)
+	{
+		if (turn_check(philo) == -1)
+			return (NULL);
+		if (start_meals(philo) == -1)
+			return (NULL);
+		if (philo->meals == -1)
+			philo->meals--;
+	}
+}
+
+void	init_even_turn(t_data *data)
+{
+	pthread_mutex_lock(&data->mutex_type_turn);
+	data->type_turn = 0;
+	pthread_mutex_unlock(&data->mutex_type_turn);
+}
+
+void	declare_monitor_ready(t_data *data)
+{
+	pthread_mutex_lock(&data->mutex_monitor_work);
+	data->monitor_work = 0;
+	pthread_mutex_unlock(&data->mutex_monitor_work); // tiiiiiiiiiiiiiiimmme or somthing /////////////
+}
+
+void	reset_data(t_data *data)
+{
+	int	i;
+
+	data->number_eaters = 0;
+	pthread_mutex_lock(&data->mutex_type_turn);
+	data->type_turn = 1;
+	pthread_mutex_unlock(&data->mutex_type_turn);
+	i = 0;
+	while (i < data->number_of_philos)
+	{
+		pthread_mutex_lock(&data->philos[i].mutex_already_eat);
+		data->philos[i].already_eat = false;
+		pthread_mutex_unlock(&data->philos[i].mutex_already_eat);
+		i++;
+	}
+}
+
+void	check_forks(t_data *data)
+{
+	int	nbr;
+	int	type;
+
+	pthread_mutex_lock(&data->mutex_type_turn);
+	type = data->type_turn;
+	pthread_mutex_unlock(&data->mutex_type_turn);
+	if (type == 0)
+		nbr = data->number_of_philos / 2;
+	else
+		nbr = (data->number_of_philos + 1) / 2;
+	pthread_mutex_lock(&data->mutex_eaters);
+	if (nbr == data->number_eaters)
+		reset_data(data);
+	pthread_mutex_unlock(&data->mutex_eaters);
+}
+
+int	check_full(t_data *data)
+{
+	
+}
+
+void	*monitor_routine(void *arg)
+{
+	t_data	*data;
+	int		i;
+
+	data = (t_data *)arg;
+	init_even_turn(data);
+	declare_monitor_ready(data);
+	while (1)
+	{
+		check_forks(data);
+		i = 0;
+		while (i < data->number_of_philos)
+		{
+			if (check_full(data) || check_eat(&data->philos[i]))
+				return (NULL);
+			i++;
+		}
+		usleep(100);
+	}
+	return (NULL);
 }
 
 int	create_threads(t_data *data)
@@ -231,12 +388,12 @@ int	create_threads(t_data *data)
 	while (i < data->number_of_philos)
 	{
 		if (pthread_create(&data->philos[i].philo_thread_id,
-				NULL, philo_routine(), &data->philos[i]))
+				NULL, philo_routine, &data->philos[i]))
 				return (-1);
 		i++;
 	}
 	if (data->number_of_philos && pthread_create(&data->monitor,
-		NULL, monitor_routine(), data))
+		NULL, monitor_routine, data))
 		return (-1);
 	return (0);
 }
