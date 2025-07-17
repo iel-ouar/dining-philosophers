@@ -6,7 +6,7 @@
 /*   By: iel-ouar <iel-ouar@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/02 15:30:56 by iel-ouar          #+#    #+#             */
-/*   Updated: 2025/07/15 14:42:29 by iel-ouar         ###   ########.fr       */
+/*   Updated: 2025/07/17 10:54:55 by iel-ouar         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -192,8 +192,8 @@ t_philo	*initial_philos_data(t_data *data)
 			philos[i].left_fork = &data->forks[i];
 		philos[i].meals = data->number_of_meals;
 		pthread_mutex_init(&philos[i].mutex_full, NULL);
-		pthread_mutex_init(&philos[i].already_eat, NULL);
-		//
+		pthread_mutex_init(&philos[i].mutex_already_eat, NULL);
+		pthread_mutex_init(&philos[i].mutex_last_meal, NULL); // check why we add this
 		i++;
 	}
 	return (philos);
@@ -215,7 +215,54 @@ int	initial_data(t_data *data, char **av, int ac)
 	data->philos = initial_philos_data(data);
 	if (!data->philos)
 		return (-1);
-		
+	pthread_mutex_init(&data->mutex_death, NULL);
+	pthread_mutex_init(&data->mutex_eat, NULL);
+	pthread_mutex_init(&data->mutex_monitor_work, NULL);
+	pthread_mutex_init(&data->mutex_print_msg, NULL);
+	pthread_mutex_init(&data->mutex_type_turn, NULL);
+	return (0);
+}
+
+int	create_threads(t_data *data)
+{
+	int	i;
+
+	i = 0;
+	while (i < data->number_of_philos)
+	{
+		if (pthread_create(&data->philos[i].philo_thread_id,
+				NULL, philo_routine(), &data->philos[i]))
+				return (-1);
+		i++;
+	}
+	if (data->number_of_philos && pthread_create(&data->monitor,
+		NULL, monitor_routine(), data))
+		return (-1);
+	return (0);
+}
+
+int	join_threads(t_data *data)
+{
+	int	i;
+
+	i = 0;
+	while (i < data->number_of_philos)
+	{
+		if (pthread_join(data->philos[i].philo_thread_id, NULL))
+			return (-1);
+		i++;
+	}
+	if (pthread_join(data->monitor, NULL))
+		return (-1);
+	return (0);
+}
+
+int	start_eat(t_data *data)
+{
+	if (create_threads(data) == -1)
+		return (-1);
+	if (join_threads(data) == -1)
+		return (-1);
 	return (0);
 }
 
@@ -232,6 +279,8 @@ int	main(int ac, char **av)
 		error_case("The type of argument is Incorrect\n");
 	if (initial_data(&data, av + 1, ac) == -1)
 		error_case("Error from initial data function\n");
+	if (start_eat(&data) == -1)
+		error_case("Error from Start Eat function\n");
 	while (av[i])
 	{
 		printf("the argument number %d : %d\n", i, ft_atoi(av[i]));
