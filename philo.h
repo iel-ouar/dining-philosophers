@@ -6,7 +6,7 @@
 /*   By: iel-ouar <iel-ouar@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/02 15:31:11 by iel-ouar          #+#    #+#             */
-/*   Updated: 2025/07/17 15:11:52 by iel-ouar         ###   ########.fr       */
+/*   Updated: 2025/07/21 20:47:00 by iel-ouar         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -23,9 +23,9 @@
 # include <limits.h>
 
 
-typedef struct s_fork;
-typedef struct s_data;
-typedef struct s_philo;
+typedef struct s_fork	t_fork;
+typedef struct s_data	t_data;
+typedef struct s_philo	t_philo;
 
 typedef struct s_fork
 {
@@ -58,6 +58,7 @@ typedef struct s_data
 	int				time_to_eat;
 	int				time_to_sleep;
 	int				number_of_meals;
+	int				start_time;
 	t_philo 		*philos;
 	t_fork			*forks;
 	pthread_t		monitor;

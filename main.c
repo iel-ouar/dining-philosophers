@@ -6,7 +6,7 @@
 /*   By: iel-ouar <iel-ouar@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/02 15:30:56 by iel-ouar          #+#    #+#             */
-/*   Updated: 2025/07/17 15:43:20 by iel-ouar         ###   ########.fr       */
+/*   Updated: 2025/07/21 21:01:50 by iel-ouar         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -62,6 +62,30 @@ int	check_nbrs(char *s)
 		i++;
 	}
 	return (0);
+}
+
+
+int	get_time_ms(void)
+{
+	struct timeval	tv;
+	int				result;
+	
+	gettimeofday(&tv, NULL);
+	result = (tv.tv_sec * 1000) + (tv.tv_usec / 1000);
+	return (result);
+}
+
+int	get_current_time(t_data *data)
+{
+	return (get_time_ms() - data->start_time);
+}
+void	ft_usleep(int ms)
+{
+	int	start;
+
+	start = get_time_ms();
+	while (get_time_ms() - start < ms)
+		usleep(100);
 }
 
 int	ft_atoi_check(char *str)
@@ -121,6 +145,19 @@ int	pars_arg(char **av)
 	return (0);
 }
 
+void	ft_bzero(void *s, size_t n)
+{
+	unsigned char	*str;
+	size_t			i;
+
+	str = (unsigned char *)s;
+	i = 0;
+	while (i < n)
+	{
+		str[i] = '\0';
+		i++;
+	}
+}
 void	*ft_calloc(int size)
 {
 	void	*ptr;
@@ -142,19 +179,6 @@ int	ft_strlen(char *s)
 	return (i);
 }
 
-void	ft_bzero(void *s, size_t n)
-{
-	unsigned char	*str;
-	size_t			i;
-
-	str = (unsigned char *)s;
-	i = 0;
-	while (i < n)
-	{
-		str[i] = '\0';
-		i++;
-	}
-}
 
 t_fork	*initial_forks_data(t_data *data)
 {
@@ -264,9 +288,9 @@ int	already_eat(t_philo *philo)
 {
 	int	already_eat;
 	
-	pthread_mutex_lock(&philo->already_eat);
+	pthread_mutex_lock(&philo->mutex_already_eat);
 	already_eat = philo->already_eat;
-	pthread_mutex_unlock(&philo->already_eat);
+	pthread_mutex_unlock(&philo->mutex_already_eat);
 	if (already_eat)
 		return (1);
 	return (0);
@@ -280,7 +304,125 @@ int	turn_check(t_philo *philo)
 			break ;
 		usleep(100);
 	}
+	return (1);
+}
+
+int	take_fork(t_philo *philo, t_fork *fork)
+{
+	int	death;
+
+	if (!fork)
+		return (0);
+	while (!check_death(philo->data))
+	{
+		pthread_mutex_lock(&fork->fork_mutex);
+		if (!fork->used)
+		{
+			fork->used = 1;
+			pthread_mutex_unlock(&fork->fork_mutex);
+			pthread_mutex_lock(&philo->data->mutex_print_msg);
+			pthread_mutex_lock(&philo->data->mutex_death);
+			death = philo->data->death;
+			pthread_mutex_unlock(&philo->data->mutex_death);
+			if (!death)
+				printf("%d %d has taken a fork\n",
+						get_current_time(philo->data), philo->philo_id);
+			pthread_mutex_unlock(&philo->data->mutex_print_msg);
+			return (1);
+		}
+		pthread_mutex_unlock(&fork->fork_mutex);
+		usleep(100);
+	}
 	return (0);
+}
+
+int	take_forks(t_philo *philo)
+{
+	if (philo->data->number_of_philos % 2 && philo->philo_id == 1)
+		usleep(1000);
+	if (!take_fork(philo, philo->right_fork) || !take_fork(philo, philo->left_fork))
+		return (0);
+	return (1);
+}
+
+void	release_forks(t_philo *philo)
+{
+	pthread_mutex_lock(&philo->data->mutex_eaters);
+	philo->data->number_eaters++;
+	pthread_mutex_unlock(&philo->data->mutex_eaters);
+	pthread_mutex_lock(&philo->right_fork->fork_mutex);
+	philo->right_fork->used = false;
+	pthread_mutex_unlock(&philo->right_fork->fork_mutex);
+	pthread_mutex_lock(&philo->left_fork->fork_mutex);
+	philo->left_fork->used = false;
+	pthread_mutex_unlock(&philo->left_fork->fork_mutex);
+	pthread_mutex_lock(&philo->mutex_already_eat);
+	philo->already_eat = true;
+	pthread_mutex_unlock(&philo->mutex_already_eat);
+}
+
+int	eat(t_philo *philo)
+{
+	int death;
+
+	if (check_death(philo->data))
+		return (0);
+	pthread_mutex_lock(&philo->mutex_last_meal);
+	philo->last_meal = get_current_time(philo->data);
+	pthread_mutex_unlock(&philo->mutex_last_meal);
+	pthread_mutex_lock(&philo->data->mutex_print_msg);
+	pthread_mutex_lock(&philo->data->mutex_death);
+	death = philo->data->death;
+	pthread_mutex_unlock(&philo->data->mutex_death);
+	if (!death)
+		printf("%d %d is eating\n",
+				get_current_time(philo->data), philo->philo_id);
+	pthread_mutex_unlock(&philo->data->mutex_print_msg);
+	ft_usleep(philo->data->time_to_eat);
+	release_forks(philo);
+	return (1);
+}
+
+int	sleep_(t_philo *philo)
+{
+	int	death;
+	
+	if (check_death(philo->data))
+		return (0);
+	pthread_mutex_lock(&philo->data->mutex_print_msg);
+	pthread_mutex_lock(&philo->data->mutex_death);
+	death = philo->data->death;
+	pthread_mutex_unlock(&philo->data->mutex_death);
+	if (!death)
+		printf("%d %d is sleeping\n",
+				get_current_time(philo->data), philo->philo_id);
+	pthread_mutex_unlock(&philo->data->mutex_print_msg);
+	ft_usleep(philo->data->time_to_sleep);
+	return (1);
+}
+
+int	think(t_philo *philo)
+{
+	int	death;
+	
+	if (check_death(philo->data))
+		return (0);
+	pthread_mutex_lock(&philo->data->mutex_print_msg);
+	pthread_mutex_lock(&philo->data->mutex_death);
+	death = philo->data->death;
+	pthread_mutex_unlock(&philo->data->mutex_death);
+	if (!death)
+		printf("%d %d is thinking\n",
+				get_current_time(philo->data), philo->philo_id);
+	pthread_mutex_unlock(&philo->data->mutex_print_msg);
+	return (1);
+}
+
+int	start_meals(t_philo *philo) /////////////////////////////////////////////////////////////
+{
+	if (!take_forks(philo) || !eat(philo) || !sleep_(philo) || !think(philo))
+		return (0);
+	return (1);
 }
 
 void	*philo_routine(void *arg)
@@ -293,26 +435,31 @@ void	*philo_routine(void *arg)
 	wait_monitor_start(philo->data);
 	while (philo->meals == -1 || philo->meals > 0)
 	{
-		if (turn_check(philo) == -1)
+		if (!turn_check(philo))
 			return (NULL);
-		if (start_meals(philo) == -1)
+		if (!start_meals(philo))
 			return (NULL);
 		if (philo->meals == -1)
 			philo->meals--;
 	}
+	pthread_mutex_lock(&philo->mutex_full);
+	philo->full = 1;
+	pthread_mutex_unlock(&philo->mutex_full);
+	return (NULL);
 }
 
-void	init_even_turn(t_data *data)
+void	init_odd_turn(t_data *data)
 {
 	pthread_mutex_lock(&data->mutex_type_turn);
-	data->type_turn = 0;
+	data->type_turn = 1;
 	pthread_mutex_unlock(&data->mutex_type_turn);
 }
 
 void	declare_monitor_ready(t_data *data)
 {
 	pthread_mutex_lock(&data->mutex_monitor_work);
-	data->monitor_work = 0;
+	data->start_time = get_time_ms();
+	data->monitor_work = 1;
 	pthread_mutex_unlock(&data->mutex_monitor_work); // tiiiiiiiiiiiiiiimmme or somthing /////////////
 }
 
@@ -354,7 +501,52 @@ void	check_forks(t_data *data)
 
 int	check_full(t_data *data)
 {
-	
+	t_philo	*philo;
+	int		i;
+
+	i = 0;
+	philo = data->philos;
+	while (i < data->number_of_philos)
+	{
+		pthread_mutex_lock(&philo[i].mutex_full);
+		if (!philo[i].full)
+		{
+			pthread_mutex_unlock(&philo[i].mutex_full);
+			break ;
+		}
+		pthread_mutex_unlock(&philo[i].mutex_full);
+		i++;
+	}
+	return (1);
+}
+
+int	check_eats(t_philo *philo)
+{
+	int	full;
+	int	time_to_die;
+	int	last_meal;
+
+	pthread_mutex_lock(&philo->mutex_full);
+	full = philo->full;
+	pthread_mutex_unlock(&philo->mutex_full);
+	if (full)
+		return (0);
+	time_to_die = philo->data->time_to_die;
+	pthread_mutex_lock(&philo->mutex_last_meal);
+	last_meal = philo->last_meal;
+	pthread_mutex_unlock(&philo->mutex_last_meal);
+	if (get_current_time(philo->data) - last_meal > time_to_die)
+	{
+		pthread_mutex_lock(&philo->data->mutex_death);
+		philo->data->death = true;
+		pthread_mutex_unlock(&philo->data->mutex_death);
+		ft_usleep(1);
+		pthread_mutex_lock(&philo->data->mutex_print_msg);
+		printf("%d %d died\n", get_current_time(philo->data), philo->philo_id);
+		pthread_mutex_unlock(&philo->data->mutex_print_msg);
+		return (1);
+	}
+	return (0);
 }
 
 void	*monitor_routine(void *arg)
@@ -363,7 +555,7 @@ void	*monitor_routine(void *arg)
 	int		i;
 
 	data = (t_data *)arg;
-	init_even_turn(data);
+	init_odd_turn(data);
 	declare_monitor_ready(data);
 	while (1)
 	{
@@ -371,7 +563,7 @@ void	*monitor_routine(void *arg)
 		i = 0;
 		while (i < data->number_of_philos)
 		{
-			if (check_full(data) || check_eat(&data->philos[i]))
+			if (check_full(data) || check_eats(&data->philos[i]))
 				return (NULL);
 			i++;
 		}
@@ -438,10 +630,4 @@ int	main(int ac, char **av)
 		error_case("Error from initial data function\n");
 	if (start_eat(&data) == -1)
 		error_case("Error from Start Eat function\n");
-	while (av[i])
-	{
-		printf("the argument number %d : %d\n", i, ft_atoi(av[i]));
-		i++;
-	}
-	
 }
