@@ -6,7 +6,7 @@
 /*   By: iel-ouar <iel-ouar@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/02 15:31:11 by iel-ouar          #+#    #+#             */
-/*   Updated: 2025/07/23 15:59:31 by iel-ouar         ###   ########.fr       */
+/*   Updated: 2025/07/23 18:02:48 by iel-ouar         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -73,5 +73,43 @@ typedef struct s_data
 	pthread_mutex_t	mutex_print_msg;
 }	t_data;
 
+//tools
+void	ft_bzero(void *s, size_t n);
+int		ft_atoi_check(char *str);
+int		ft_atoi(char *str);
+int		ft_isdigit(int c);
+int		ft_strlen(char *s);
+void	error_case(char *str);
+void	*ft_calloc(int size);
+void	ft_usleep(size_t ms);
+int		get_current_time(t_data *data);
+long	get_time_ms(void);
+int		check_death(t_data *data);
+int		turn_philo(t_data *data);
+int		already_eat(t_philo *philo);
+int		turn_check(t_philo *philo);
+
+
+// monitor
+void	*monitor_routine(void *arg);
+void	wait_monitor_start(t_data *data);
+int		check_eats(t_philo *philo);
+int		check_full(t_data *data);
+
+//philo_routine
+void	*philo_routine(void *arg);
+int		start_meals(t_philo *philo);
+int		take_fork(t_philo *philo, t_fork *fork);
+void	release_forks(t_philo *philo);
+
+// create_thread
+int		create_threads(t_data *data);
+int		join_threads(t_data *data);
+int		start_eat(t_data *data);
+int		initial_data(t_data *data, char **av, int ac);
+int		pars_arg(char **av);
+
+//clean
+void	clean_work(t_data *data);
 
 #endif
