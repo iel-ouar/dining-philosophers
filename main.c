@@ -6,7 +6,7 @@
 /*   By: iel-ouar <iel-ouar@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/06/02 15:30:56 by iel-ouar          #+#    #+#             */
-/*   Updated: 2025/07/21 21:01:50 by iel-ouar         ###   ########.fr       */
+/*   Updated: 2025/07/23 16:10:49 by iel-ouar         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -65,10 +65,10 @@ int	check_nbrs(char *s)
 }
 
 
-int	get_time_ms(void)
+long	get_time_ms(void)
 {
 	struct timeval	tv;
-	int				result;
+	long			result;
 	
 	gettimeofday(&tv, NULL);
 	result = (tv.tv_sec * 1000) + (tv.tv_usec / 1000);
@@ -79,9 +79,9 @@ int	get_current_time(t_data *data)
 {
 	return (get_time_ms() - data->start_time);
 }
-void	ft_usleep(int ms)
+void	ft_usleep(size_t ms)
 {
-	int	start;
+	size_t	start;
 
 	start = get_time_ms();
 	while (get_time_ms() - start < ms)
@@ -351,13 +351,13 @@ void	release_forks(t_philo *philo)
 	philo->data->number_eaters++;
 	pthread_mutex_unlock(&philo->data->mutex_eaters);
 	pthread_mutex_lock(&philo->right_fork->fork_mutex);
-	philo->right_fork->used = false;
+	philo->right_fork->used = 0;
 	pthread_mutex_unlock(&philo->right_fork->fork_mutex);
 	pthread_mutex_lock(&philo->left_fork->fork_mutex);
-	philo->left_fork->used = false;
+	philo->left_fork->used = 0;
 	pthread_mutex_unlock(&philo->left_fork->fork_mutex);
 	pthread_mutex_lock(&philo->mutex_already_eat);
-	philo->already_eat = true;
+	philo->already_eat = 1;
 	pthread_mutex_unlock(&philo->mutex_already_eat);
 }
 
@@ -418,13 +418,13 @@ int	think(t_philo *philo)
 	return (1);
 }
 
-int	start_meals(t_philo *philo) /////////////////////////////////////////////////////////////
+int	start_meals(t_philo *philo)
 {
 	if (!take_forks(philo) || !eat(philo) || !sleep_(philo) || !think(philo))
 		return (0);
 	return (1);
 }
-
+////////////////////////////////////////////// philo_routine
 void	*philo_routine(void *arg)
 {
 	t_philo	*philo;
@@ -439,7 +439,7 @@ void	*philo_routine(void *arg)
 			return (NULL);
 		if (!start_meals(philo))
 			return (NULL);
-		if (philo->meals == -1)
+		if (philo->meals != -1)
 			philo->meals--;
 	}
 	pthread_mutex_lock(&philo->mutex_full);
@@ -451,7 +451,7 @@ void	*philo_routine(void *arg)
 void	init_odd_turn(t_data *data)
 {
 	pthread_mutex_lock(&data->mutex_type_turn);
-	data->type_turn = 1;
+	data->type_turn = 0;
 	pthread_mutex_unlock(&data->mutex_type_turn);
 }
 
@@ -469,13 +469,13 @@ void	reset_data(t_data *data)
 
 	data->number_eaters = 0;
 	pthread_mutex_lock(&data->mutex_type_turn);
-	data->type_turn = 1;
+	data->type_turn = !data->type_turn;
 	pthread_mutex_unlock(&data->mutex_type_turn);
 	i = 0;
 	while (i < data->number_of_philos)
 	{
 		pthread_mutex_lock(&data->philos[i].mutex_already_eat);
-		data->philos[i].already_eat = false;
+		data->philos[i].already_eat = 0;
 		pthread_mutex_unlock(&data->philos[i].mutex_already_eat);
 		i++;
 	}
@@ -512,7 +512,7 @@ int	check_full(t_data *data)
 		if (!philo[i].full)
 		{
 			pthread_mutex_unlock(&philo[i].mutex_full);
-			break ;
+			return (0);
 		}
 		pthread_mutex_unlock(&philo[i].mutex_full);
 		i++;
@@ -538,7 +538,7 @@ int	check_eats(t_philo *philo)
 	if (get_current_time(philo->data) - last_meal > time_to_die)
 	{
 		pthread_mutex_lock(&philo->data->mutex_death);
-		philo->data->death = true;
+		philo->data->death = 1;
 		pthread_mutex_unlock(&philo->data->mutex_death);
 		ft_usleep(1);
 		pthread_mutex_lock(&philo->data->mutex_print_msg);
@@ -548,7 +548,7 @@ int	check_eats(t_philo *philo)
 	}
 	return (0);
 }
-
+///////////////////////////////////////////////////// monitor function
 void	*monitor_routine(void *arg)
 {
 	t_data	*data;
