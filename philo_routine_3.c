@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   tools3.c                                           :+:      :+:    :+:   */
+/*   philo_routine_3.c                                  :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: iel-ouar <iel-ouar@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/07/23 16:58:39 by iel-ouar          #+#    #+#             */
-/*   Updated: 2025/07/23 17:22:22 by iel-ouar         ###   ########.fr       */
+/*   Updated: 2025/07/23 18:10:11 by iel-ouar         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -47,7 +47,7 @@ int	take_fork(t_philo *philo, t_fork *fork)
 			pthread_mutex_unlock(&philo->data->mutex_death);
 			if (!death)
 				printf("%d %d has taken a fork\n",
-						get_current_time(philo->data), philo->philo_id);
+					get_current_time(philo->data), philo->philo_id);
 			pthread_mutex_unlock(&philo->data->mutex_print_msg);
 			return (1);
 		}
@@ -56,4 +56,3 @@ int	take_fork(t_philo *philo, t_fork *fork)
 	}
 	return (0);
 }
-

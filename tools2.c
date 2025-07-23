@@ -6,7 +6,7 @@
 /*   By: iel-ouar <iel-ouar@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/07/23 16:58:28 by iel-ouar          #+#    #+#             */
-/*   Updated: 2025/07/23 17:07:39 by iel-ouar         ###   ########.fr       */
+/*   Updated: 2025/07/23 18:08:40 by iel-ouar         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -40,7 +40,7 @@ long	get_time_ms(void)
 {
 	struct timeval	tv;
 	long			result;
-	
+
 	gettimeofday(&tv, NULL);
 	result = (tv.tv_sec * 1000) + (tv.tv_usec / 1000);
 	return (result);

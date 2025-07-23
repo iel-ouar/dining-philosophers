@@ -6,11 +6,26 @@
 /*   By: iel-ouar <iel-ouar@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/07/23 17:14:17 by iel-ouar          #+#    #+#             */
-/*   Updated: 2025/07/23 17:15:10 by iel-ouar         ###   ########.fr       */
+/*   Updated: 2025/07/23 18:07:58 by iel-ouar         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "philo.h"
+
+void	wait_monitor_start(t_data *data)
+{
+	while (1)
+	{
+		pthread_mutex_lock(&data->mutex_monitor_work);
+		if (data->monitor_work)
+		{
+			pthread_mutex_unlock(&data->mutex_monitor_work);
+			break ;
+		}
+		pthread_mutex_unlock(&data->mutex_monitor_work);
+		usleep(100);
+	}
+}
 
 int	check_full(t_data *data)
 {

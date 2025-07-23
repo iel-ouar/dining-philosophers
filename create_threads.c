@@ -6,7 +6,7 @@
 /*   By: iel-ouar <iel-ouar@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/07/23 17:24:01 by iel-ouar          #+#    #+#             */
-/*   Updated: 2025/07/23 17:57:48 by iel-ouar         ###   ########.fr       */
+/*   Updated: 2025/07/23 18:11:08 by iel-ouar         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -41,11 +41,11 @@ int	create_threads(t_data *data)
 	{
 		if (pthread_create(&data->philos[i].philo_thread_id,
 				NULL, philo_routine, &data->philos[i]))
-				return (-1);
+			return (-1);
 		i++;
 	}
 	if (data->number_of_philos && pthread_create(&data->monitor,
-		NULL, monitor_routine, data))
+			NULL, monitor_routine, data))
 		return (-1);
 	return (0);
 }
