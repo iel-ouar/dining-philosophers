@@ -15,9 +15,7 @@
 int	main(int ac, char **av)
 {
 	t_data	data;
-	int		i;
 
-	i = 1;
 	if (ac < 5 || ac > 6)
 		error_case("Number of argument is Incorrect\n");
 	ft_bzero(&data, sizeof(data));

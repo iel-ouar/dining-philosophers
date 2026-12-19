@@ -61,9 +61,7 @@ int	turn_check(t_philo *philo)
 void	*philo_routine(void *arg)
 {
 	t_philo	*philo;
-	int		i;
 
-	i = 0;
 	philo = (t_philo *)arg;
 	wait_monitor_start(philo->data);
 	while (philo->meals == -1 || philo->meals > 0)
